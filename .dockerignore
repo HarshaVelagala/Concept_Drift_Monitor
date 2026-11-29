@@ -1,0 +1,9 @@
+.git
+.runlogs
+**/__pycache__
+**/.pytest_cache
+**/*.py[cod]
+backend/.venv
+backend/venv
+frontend/node_modules
+frontend/dist

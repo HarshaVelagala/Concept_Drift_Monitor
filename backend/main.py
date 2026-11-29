@@ -2,12 +2,15 @@ from datetime import datetime
 import io
 import os
 import re
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from scipy.stats import ks_2samp
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 app = FastAPI(title="Concept Drift Monitor API", version="1.0.1")
 
@@ -209,3 +212,17 @@ async def upload_csv(file: UploadFile = File(...)):
 @app.post("/api/analyze")
 async def analyze_csv(file: UploadFile = File(...)):
     return await process_upload(file)
+
+
+# In production the Docker image includes the built Vite app, served from this
+# same origin so browser requests to /api need no cross-origin configuration.
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+FRONTEND_INDEX = FRONTEND_DIST / "index.html"
+if FRONTEND_INDEX.is_file():
+    assets = FRONTEND_DIST / "assets"
+    if assets.is_dir():
+        app.mount("/assets", StaticFiles(directory=assets), name="frontend-assets")
+
+    @app.get("/", include_in_schema=False)
+    async def frontend_index():
+        return FileResponse(FRONTEND_INDEX)

@@ -31,3 +31,7 @@ Required columns: `temperature`, `vibration`, `current`, `rpm`. Common aliases a
 Rows are compared in file order: the first half is the reference dataset and the second half is the recent dataset, so chronological ordering matters. PSI uses reference-derived quantile bins and heuristic thresholds. Four KS tests use Benjamini-Hochberg correction to control the false discovery rate. This is not streaming detection or a full KSWIN implementation and does not imply ESP32 or other hardware integration.
 
 Run backend tests from `backend` with `python -m pytest`.
+
+## Deploy on Render
+
+The root `render.yaml` defines a single Docker web service. Render builds the Vite frontend into the image and FastAPI serves it from the same origin as the API. Connect this GitHub repository in Render, choose **New Blueprint Instance**, and select `render.yaml`. The service uses the free plan in Singapore and checks `/api/health` after deploy. The app stores no uploaded CSV files.

@@ -2,7 +2,7 @@ import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Activity, Thermometer, Waves, Zap, Gauge, Flame, ShieldCheck, Power, CircleDot, Upload, FileSpreadsheet, AlertTriangle, CheckCircle, RefreshCw} from 'lucide-react';
 import './style.css';
-const API=(import.meta.env.VITE_API_URL||'http://localhost:8000').replace(/\/+$/,'');
+const API=(import.meta.env.VITE_API_URL??(import.meta.env.PROD?'':'http://localhost:8000')).replace(/\/+$/,'');
 function App(){
  const [file,setFile]=useState(null),[busy,setBusy]=useState(false),[result,setResult]=useState(null),[error,setError]=useState('');
  async function submit(){
