@@ -1,0 +1,22 @@
+# Frontend dependencies and build output
+frontend/node_modules/
+frontend/dist/
+
+# Local environment settings and secrets
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Python environments, caches, and test output
+backend/.venv/
+backend/venv/
+backend/__pycache__/
+backend/**/__pycache__/
+backend/.pytest_cache/
+*.py[cod]
+
+# Local server logs
+.runlogs/

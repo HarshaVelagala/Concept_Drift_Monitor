@@ -1,0 +1,30 @@
+import React,{useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {Activity, Thermometer, Waves, Zap, Gauge, Flame, ShieldCheck, Power, CircleDot, Upload, FileSpreadsheet, AlertTriangle, CheckCircle, RefreshCw} from 'lucide-react';
+import './style.css';
+const API=(import.meta.env.VITE_API_URL||'http://localhost:8000').replace(/\/+$/,'');
+function App(){
+ const [file,setFile]=useState(null),[busy,setBusy]=useState(false),[result,setResult]=useState(null),[error,setError]=useState('');
+ async function submit(){
+  if(!file){setError('Choose a CSV file first.');return}
+  setBusy(true);setError('');setResult(null);
+  const fd=new FormData();fd.append('file',file);
+  try{const r=await fetch(API+'/api/upload',{method:'POST',body:fd});let j;try{j=await r.json()}catch{j={}};if(!r.ok)throw new Error(j.detail||`Upload failed (HTTP ${r.status})`);setResult(j)}
+  catch(e){setError(e instanceof TypeError?'Could not connect to the API. Check that the backend is running on http://localhost:8000 and that CORS allows this frontend port.':e.message)}
+  finally{setBusy(false)}
+ }
+ const cards=[{label:'TEMPERATURE',icon:<Thermometer/>,unit:'°C'},{label:'VIBRATION',icon:<Waves/>,unit:'mm/s'},{label:'ELECTRICAL CURRENT',icon:<Zap/>,unit:'A'},{label:'MOTOR RPM',icon:<Gauge/>,unit:'RPM'}];
+ const conditions=[{label:'FIRE / SAFETY',icon:<Flame/>},{label:'TEMPERATURE SAFETY',icon:<ShieldCheck/>},{label:'MOTOR STATE',icon:<Power/>},{label:'BASELINE',icon:<CircleDot/>}];
+ const analysis=result?.analysis;
+ return <main className="app"><header><div className="brand"><div className="logo"><Activity/></div><div><h1>Concept Drift Monitor</h1><p>CSV-Based Unsupervised Drift Analysis</p></div></div><span className="pill"><i/> CSV ANALYSIS MODE</span></header>
+ <section className={`status ${analysis?.overall==='DRIFT DETECTED'?'status-drift':analysis?.overall==='NORMAL'?'status-normal':''}`}><div><h2>{analysis?.overall||'SYSTEM READY'}</h2><p>{result?`${result.valid_rows} valid rows analyzed · ${result.filename}`:'Upload sensor data to start drift analysis'}</p></div><span className="pill"><i/> {result?'ANALYSIS COMPLETE':'WAITING FOR DATA'}</span></section>
+ <section className="metrics">{cards.map(c=><div className="card metric" key={c.label}><div className="icon">{c.icon}</div><div className="label">{c.label}</div><strong>{result?result.summary[c.label==='TEMPERATURE'?'temperature':c.label==='VIBRATION'?'vibration':c.label==='ELECTRICAL CURRENT'?'current':'rpm'].mean:'--'} <small>{c.unit}</small></strong><div className="submetric">{result?'Mean of uploaded data':'Awaiting CSV'}</div></div>)}</section>
+ <h3>Safety &amp; System Conditions</h3><section className="conditions">{conditions.map((c,i)=><div className="card condition" key={c.label}><div className="icon">{c.icon}</div><div className="label">{c.label}</div><div className="status-tag">{result?(i===3?'ANALYZED CSV':'CSV ONLY'):'NOT CONNECTED'}</div></div>)}</section>
+ <section className="upload card"><div className="upload-head"><div><h3><FileSpreadsheet/> CSV Data Upload &amp; Analysis</h3><p>Upload a dataset containing temperature, vibration, current and rpm columns.</p><p className="disclaimer">Analysis splits rows in file order: the first half is reference data and the second half is recent data. Keep rows chronologically ordered for meaningful results.</p></div><span className="pill">10 MB MAX</span></div><label className="drop"><Upload size={28}/><b>{file?file.name:'Select a CSV file'}</b><span>Choose a .csv file from your computer</span><input type="file" accept=".csv,text/csv" onChange={e=>{setFile(e.target.files?.[0]||null);setError('');setResult(null)}}/></label><button className="primary" disabled={busy||!file} onClick={submit}>{busy?<><RefreshCw className="spin"/> Analyzing...</>:<><Activity/> Upload &amp; Analyze</>}</button>{error&&<div className="error"><AlertTriangle/> {error}</div>}</section>
+ {result&&<><section className="lower"><div className="card panel"><h3>Drift Analysis</h3><Row label="Overall status" value={analysis.overall} status/><Row label="Affected features" value={analysis.affected_features.length?analysis.affected_features.join(', '):'None detected'}/><Row label="Valid rows" value={result.valid_rows}/><Row label="Rows removed / invalid" value={result.invalid_rows}/><Row label="Comparison" value="First half vs second half"/></div><div className="card panel"><h3>Dataset Summary</h3>{Object.entries(result.summary).map(([k,v])=><Row key={k} label={k} value={`mean ${v.mean} · min ${v.min} · max ${v.max}`}/>)}</div></section>
+ <section className="card panel results"><h3>Feature-Level Detector Results</h3><div className="tablewrap"><table><thead><tr><th>Feature</th><th>PSI</th><th>PSI Level</th><th>KS Statistic</th><th>KS p-value</th><th>KS adjusted p (BH)</th><th>Signal</th></tr></thead><tbody>{Object.entries(analysis.features).map(([k,v])=><tr key={k}><td>{k}</td><td>{v.psi}</td><td>{v.psi_status}</td><td>{v.ks_statistic}</td><td>{v.ks_p_value}</td><td>{v.ks_adjusted_p_value}</td><td><span className={`tag ${v.drift_signal?'drift':'normal'}`}>{v.drift_signal?'DRIFT':'NORMAL'}</span></td></tr>)}</tbody></table></div><p className="disclaimer">{analysis.ks_correction}. KS drift uses corrected p &lt; {analysis.alpha}. {analysis.note}</p></section>
+ <section className="card panel"><h3>CSV Preview (first 8 valid rows)</h3><div className="tablewrap"><table><thead><tr>{Object.keys(result.preview[0]||{}).map(k=><th key={k}>{k}</th>)}</tr></thead><tbody>{result.preview.map((row,i)=><tr key={i}>{Object.values(row).map((v,j)=><td key={j}>{v}</td>)}</tr>)}</tbody></table></div></section></>}
+ <footer>Prototype · CSV analysis only · Physical sensor connectivity not represented <span>PSI + simplified two-window KS test</span></footer></main>
+}
+function Row({label,value,status}){const state=value==='DRIFT DETECTED'?'drift':'normal';return <div className="row"><span>{label}</span><b className={status?`statusvalue ${state}`:''}>{value}</b></div>}
+createRoot(document.getElementById('root')).render(<App/>);
